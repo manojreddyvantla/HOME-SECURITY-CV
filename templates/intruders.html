@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+
+{% block title %}Intruder Detection Logs - Smart House Security{% endblock %}
+{% block header_title %}Intruder Detection Logs & Snapshots{% endblock %}
+{% block header_subtitle %}Evidence gallery of unauthorized entries captured by the Computer Vision surveillance system{% endblock %}
+
+{% block content %}
+<div class="section-actions-bar">
+    <div class="search-info">
+        <span class="count-badge count-danger">{{ intruders|length }} Unauthorized Incidents Recorded</span>
+    </div>
+    <div>
+        <button class="btn btn-secondary" onclick="window.location.reload()">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Logs
+        </button>
+    </div>
+</div>
+
+<!-- Intruder Snapshots Grid -->
+<div class="intruders-gallery-grid">
+    {% if intruders %}
+        {% for item in intruders %}
+        <div class="intruder-card" id="card-{{ item.filename }}">
+            <div class="intruder-image-wrap" onclick="openPhotoModal('{{ item.path }}', '{{ item.timestamp }}')">
+                <img src="{{ item.path }}" alt="Intruder Photo" loading="lazy">
+                <div class="overlay-zoom">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i> View Evidence
+                </div>
+                <span class="danger-badge"><i class="fa-solid fa-triangle-exclamation"></i> UNAUTHORIZED</span>
+            </div>
+            
+            <div class="intruder-card-body">
+                <div class="log-detail-row">
+                    <span class="log-lbl"><i class="fa-solid fa-clock"></i> Time:</span>
+                    <span class="log-val font-mono">{{ item.timestamp }}</span>
+                </div>
+                <div class="log-detail-row">
+                    <span class="log-lbl"><i class="fa-solid fa-envelope-circle-check"></i> Alert Status:</span>
+                    <span class="log-val text-success">Dispatched to Admin</span>
+                </div>
+                <div class="log-detail-row">
+                    <span class="log-lbl"><i class="fa-solid fa-file-image"></i> File Size:</span>
+                    <span class="log-val text-muted">{{ item.size_kb }} KB</span>
+                </div>
+            </div>
+
+            <div class="intruder-card-footer">
+                <a href="{{ item.path }}" download="{{ item.filename }}" class="btn btn-sm btn-secondary">
+                    <i class="fa-solid fa-download"></i> Save
+                </a>
+                <button class="btn btn-sm btn-danger" onclick="deleteIntruderLog('{{ item.filename }}')">
+                    <i class="fa-solid fa-trash"></i> Delete
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state-large">
+            <div class="empty-icon">
+                <i class="fa-solid fa-shield-check text-success"></i>
+            </div>
+            <h2>No Unauthorized Intruders Detected</h2>
+            <p>Your smart house security system is actively monitoring the entrance. When an unknown face enters, an incident log and photo snapshot will appear here, and an email alert will be immediately sent to the admin.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modal for Viewing High-Res Intruder Photo -->
+<div id="photo-modal" class="modal">
+    <div class="modal-content photo-modal-content">
+        <span class="modal-close" onclick="closePhotoModal()">&times;</span>
+        <h3 id="modal-photo-title">Captured Intruder Snapshot</h3>
+        <p id="modal-photo-time" class="modal-subtitle"></p>
+        <div class="modal-photo-wrapper">
+            <img id="modal-photo-img" src="" alt="Intruder Snapshot">
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closePhotoModal()">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

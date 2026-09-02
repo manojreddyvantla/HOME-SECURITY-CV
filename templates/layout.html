@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart House Security System{% endblock %}</title>
+    <!-- Local CSS loaded instantly with zero network delay -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Non-Blocking Async External Enhancements (Silently falls back to local styles if internet is slow or offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-shield-halved logo-icon"></i>
+                    <div class="brand-text">
+                        <h2>SmartSecure<span class="highlight">AI</span></h2>
+                        <span class="brand-sub">Computer Vision Security</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="system-status-badge">
+                <span class="status-pulse"></span>
+                <span>System Armed & Active</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint == 'index' %}active{% endif %}">
+                    <i class="fa-solid fa-video"></i>
+                    <span>Live Surveillance</span>
+                </a>
+                <a href="{{ url_for('members') }}" class="nav-item {% if request.endpoint == 'members' %}active{% endif %}">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Family Members</span>
+                </a>
+                <a href="{{ url_for('intruders') }}" class="nav-item {% if request.endpoint == 'intruders' %}active{% endif %}">
+                    <i class="fa-solid fa-user-secret"></i>
+                    <span>Intruder Logs</span>
+                </a>
+                <a href="{{ url_for('settings') }}" class="nav-item {% if request.endpoint == 'settings' %}active{% endif %}">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Security Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <div>
+                        <p class="admin-label">Admin Protection</p>
+                        <p class="admin-mail">{{ config.ADMIN_EMAIL }}</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1>{% block header_title %}Surveillance Dashboard{% endblock %}</h1>
+                    <p class="header-subtitle">{% block header_subtitle %}Real-time Computer Vision Face Recognition & Intrusion Prevention{% endblock %}</p>
+                </div>
+                <div class="header-actions">
+                    {% if config.SIMULATION_MODE %}
+                    <span class="badge badge-warning" title="Alerts are safely logged without crashing if SMTP is unconfigured">
+                        <i class="fa-solid fa-flask"></i> Simulation Mode
+                    </span>
+                    {% else %}
+                    <span class="badge badge-success">
+                        <i class="fa-solid fa-paper-plane"></i> Live Email Active
+                    </span>
+                    {% endif %}
+                    <button class="btn btn-secondary btn-sm" onclick="triggerTestEmail()">
+                        <i class="fa-solid fa-bell"></i> Test Alert
+                    </button>
+                </div>
+            </header>
+
+            <!-- Flash Alerts -->
+            <div class="flash-messages" id="flash-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Page Body -->
+            <div class="content-body">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

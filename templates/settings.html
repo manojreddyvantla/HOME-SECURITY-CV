@@ -1,0 +1,127 @@
+{% extends "layout.html" %}
+
+{% block title %}Security Settings - Smart House Security{% endblock %}
+{% block header_title %}Security & Alert Settings{% endblock %}
+{% block header_subtitle %}Configure notification recipients, SMTP email credentials, and AI detection sensitivity{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="settings-grid">
+        <!-- Settings Form -->
+        <div class="settings-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-envelope-open-text"></i> Email Notification Setup</h3>
+            </div>
+            
+            <form method="POST" action="{{ url_for('settings') }}" class="settings-form">
+                <div class="form-group">
+                    <label for="admin_email">
+                        <i class="fa-solid fa-user-shield"></i> Admin Recipient Email *
+                    </label>
+                    <input type="email" id="admin_email" name="admin_email" class="form-control" value="{{ config.ADMIN_EMAIL }}" placeholder="admin@gmail.com" required>
+                    <small class="form-hint">Intruder photo alerts will be immediately dispatched to this email address.</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="sender_email"><i class="fa-solid fa-at"></i> Sender Email (SMTP)</label>
+                        <input type="email" id="sender_email" name="sender_email" class="form-control" value="{{ config.SENDER_EMAIL }}" placeholder="your-cctv-bot@gmail.com">
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="sender_password"><i class="fa-solid fa-key"></i> SMTP App Password</label>
+                        <input type="password" id="sender_password" name="sender_password" class="form-control" value="{{ config.SENDER_PASSWORD }}" placeholder="16-character App Password">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col-md-8">
+                        <label for="smtp_server"><i class="fa-solid fa-server"></i> SMTP Server</label>
+                        <input type="text" id="smtp_server" name="smtp_server" class="form-control" value="{{ config.SMTP_SERVER }}">
+                    </div>
+                    <div class="form-group col-md-4">
+                        <label for="smtp_port"><i class="fa-solid fa-network-wired"></i> Port</label>
+                        <input type="number" id="smtp_port" name="smtp_port" class="form-control" value="{{ config.SMTP_PORT }}">
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+                <h4 class="settings-subheading"><i class="fa-solid fa-sliders"></i> Computer Vision AI Parameters</h4>
+
+                <div class="form-group">
+                    <label for="match_threshold">
+                        <i class="fa-solid fa-fingerprint"></i> Face Match Threshold: <strong id="threshold-val">{{ config.MATCH_THRESHOLD }}</strong>
+                    </label>
+                    <input type="range" id="match_threshold" name="match_threshold" class="form-range" min="0.50" max="0.90" step="0.01" value="{{ config.MATCH_THRESHOLD }}" oninput="document.getElementById('threshold-val').innerText = this.value">
+                    <small class="form-hint">Higher values require a closer face match to prevent unauthorized persons from falsely matching. (Recommended: <strong>0.75 - 0.82</strong>)</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="alert_cooldown">
+                        <i class="fa-solid fa-hourglass-half"></i> Alert Cooldown Timer (Seconds)
+                    </label>
+                    <input type="number" id="alert_cooldown" name="alert_cooldown" class="form-control" value="{{ config.ALERT_COOLDOWN_SECONDS }}" min="5" max="300">
+                    <small class="form-hint">Prevents sending repeated emails if the same unknown person stays in front of the camera.</small>
+                </div>
+
+                <div class="form-group form-check-wrapper">
+                    <label class="custom-toggle">
+                        <input type="checkbox" name="simulation_mode" {% if config.SIMULATION_MODE %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <div class="toggle-label">
+                        <strong>Simulation & Safe Test Mode</strong>
+                        <p>When enabled, intruder detections log to console & web gallery without requiring active SMTP credentials.</p>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="triggerTestEmail()">
+                        <i class="fa-solid fa-paper-plane"></i> Send Test Alert Email
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Help & Instructions Card -->
+        <div class="settings-card info-card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-circle-question"></i> How Email Setup Works</h3>
+            </div>
+            <div class="card-body">
+                <div class="guide-step">
+                    <div class="step-num">1</div>
+                    <div>
+                        <h4>Family Whitelisting</h4>
+                        <p>Faces registered in the <a href="{{ url_for('members') }}">Family Members Registry</a> are verified automatically. <strong>No emails are ever sent for family members</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="guide-step">
+                    <div class="step-num">2</div>
+                    <div>
+                        <h4>Intruder Detection</h4>
+                        <p>Any face not matching enrolled family members triggers an <strong>UNAUTHORIZED ENTRY</strong> alert with an attached high-res photo.</p>
+                    </div>
+                </div>
+
+                <div class="guide-step">
+                    <div class="step-num">3</div>
+                    <div>
+                        <h4>Using Gmail SMTP</h4>
+                        <p>To send live emails with Gmail:</p>
+                        <ol class="step-list">
+                            <li>Go to your Google Account &rarr; Security &rarr; Enable <strong>2-Step Verification</strong>.</li>
+                            <li>Search for <strong>"App Passwords"</strong> and generate a 16-character password.</li>
+                            <li>Paste the App Password in the <strong>SMTP App Password</strong> field above.</li>
+                            <li>Uncheck <strong>Simulation Mode</strong> and click Save!</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

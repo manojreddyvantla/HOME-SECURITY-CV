@@ -1,0 +1,167 @@
+{% extends "layout.html" %}
+
+{% block title %}Surveillance Feed - Smart House Security{% endblock %}
+{% block header_title %}Live Entrance Surveillance{% endblock %}
+{% block header_subtitle %}AI-powered face verification with instant unauthorized intruder email alerting{% endblock %}
+
+{% block content %}
+<!-- Metrics Cards -->
+<div class="metrics-grid">
+    <div class="metric-card card-family">
+        <div class="metric-icon">
+            <i class="fa-solid fa-users-viewfinder"></i>
+        </div>
+        <div class="metric-details">
+            <span class="metric-label">Enrolled Family Members</span>
+            <h2 class="metric-value">{{ members_count }}</h2>
+            <span class="metric-sub text-success"><i class="fa-solid fa-shield-check"></i> Safe & Whitelisted</span>
+        </div>
+        <a href="{{ url_for('members') }}" class="card-link"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+
+    <div class="metric-card card-alerts">
+        <div class="metric-icon">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="metric-details">
+            <span class="metric-label">Intruder Detections</span>
+            <h2 class="metric-value">{{ intruders_count }}</h2>
+            <span class="metric-sub text-danger"><i class="fa-solid fa-envelope"></i> Email Alerts Dispatched</span>
+        </div>
+        <a href="{{ url_for('intruders') }}" class="card-link"><i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+
+    <div class="metric-card card-status">
+        <div class="metric-icon">
+            <i class="fa-solid fa-camera"></i>
+        </div>
+        <div class="metric-details">
+            <span class="metric-label">Camera Feed Status</span>
+            <h2 class="metric-value status-online">ACTIVE</h2>
+            <span class="metric-sub"><i class="fa-solid fa-circle-dot"></i> Live OpenCV Stream</span>
+        </div>
+    </div>
+
+    <div class="metric-card card-email">
+        <div class="metric-icon">
+            <i class="fa-solid fa-paper-plane"></i>
+        </div>
+        <div class="metric-details">
+            <span class="metric-label">Admin Alert Target</span>
+            <p class="metric-value-sm">{{ config.ADMIN_EMAIL }}</p>
+            <span class="metric-sub text-muted">Cooldown: {{ config.ALERT_COOLDOWN_SECONDS }}s</span>
+        </div>
+        <a href="{{ url_for('settings') }}" class="card-link"><i class="fa-solid fa-gear"></i></a>
+    </div>
+</div>
+
+<!-- Main Video Monitor & Side Activity Panel -->
+<div class="surveillance-layout">
+    <!-- Live Stream Container -->
+    <div class="video-panel">
+        <div class="panel-header">
+            <div class="stream-title">
+                <i class="fa-solid fa-circle-dot live-indicator"></i>
+                <h3>Main Door CCTV Stream</h3>
+            </div>
+            <div class="stream-controls">
+                <a href="{{ url_for('members') }}" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-user-plus"></i> Enroll Family
+                </a>
+            </div>
+        </div>
+
+        <div class="stream-viewport">
+            <img src="{{ url_for('video_feed') }}" alt="Live Security Stream" class="live-stream-img" id="stream-img" onerror="handleStreamError()">
+            <div class="stream-overlay-badge">
+                <i class="fa-solid fa-shield-halved"></i> AI FACE RECOGNITION ACTIVE
+            </div>
+        </div>
+
+        <div class="stream-legend">
+            <div class="legend-item legend-safe">
+                <span class="legend-box green"></span>
+                <span><strong>Green Box:</strong> Registered Family Member &rarr; <span class="badge badge-success">Access Granted (No Email)</span></span>
+            </div>
+            <div class="legend-item legend-alert">
+                <span class="legend-box red"></span>
+                <span><strong>Red Box:</strong> Unknown Person &rarr; <span class="badge badge-danger">Intrusion Alert + Email Dispatched</span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Activity & Registered Family Mini-List -->
+    <div class="activity-panel">
+        <div class="panel-card">
+            <div class="panel-header">
+                <h3><i class="fa-solid fa-users"></i> Registered Family</h3>
+                <a href="{{ url_for('members') }}" class="view-all">View All</a>
+            </div>
+            <div class="family-mini-list">
+                {% if members %}
+                    {% for m in members %}
+                    <div class="family-mini-item">
+                        <div class="member-avatar">
+                            {% if m.photo %}
+                                <img src="/member_image/{{ m.photo }}" alt="{{ m.name }}">
+                            {% else %}
+                                <div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>
+                            {% endif %}
+                        </div>
+                        <div class="member-meta">
+                            <h4>{{ m.name }}</h4>
+                            <span>{{ m.relation }} &bull; {{ m.samples_count }} sample(s)</span>
+                        </div>
+                        <span class="badge badge-success">Authorized</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state-mini">
+                        <i class="fa-solid fa-user-slash"></i>
+                        <p>No family members enrolled yet.</p>
+                        <a href="{{ url_for('members') }}" class="btn btn-sm btn-primary mt-2">
+                            <i class="fa-solid fa-plus"></i> Enroll First Member
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="panel-card mt-4">
+            <div class="panel-header">
+                <h3><i class="fa-solid fa-bell"></i> Recent Intrusion Snapshots</h3>
+                <a href="{{ url_for('intruders') }}" class="view-all">Gallery</a>
+            </div>
+            <div class="intruders-mini-grid">
+                {% if intruders %}
+                    {% for item in intruders %}
+                    <div class="intruder-thumb-item" onclick="openPhotoModal('{{ item.path }}', '{{ item.timestamp }}')">
+                        <img src="{{ item.path }}" alt="Intruder Snapshot">
+                        <div class="thumb-caption">
+                            <span><i class="fa-solid fa-clock"></i> {{ item.timestamp }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state-mini">
+                        <i class="fa-solid fa-shield-check text-success"></i>
+                        <p>No unauthorized intruders detected yet.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Viewing High-Res Intruder Photo -->
+<div id="photo-modal" class="modal">
+    <div class="modal-content photo-modal-content">
+        <span class="modal-close" onclick="closePhotoModal()">&times;</span>
+        <h3 id="modal-photo-title">Captured Intruder Snapshot</h3>
+        <p id="modal-photo-time" class="modal-subtitle"></p>
+        <div class="modal-photo-wrapper">
+            <img id="modal-photo-img" src="" alt="Intruder Snapshot">
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "layout.html" %}
+
+{% block title %}Family Members Registry - Smart House Security{% endblock %}
+{% block header_title %}Family Members Registry{% endblock %}
+{% block header_subtitle %}Enroll authorized family members so they are recognized without triggering intrusion alerts{% endblock %}
+
+{% block content %}
+<div class="section-actions-bar">
+    <div class="search-info">
+        <span class="count-badge">{{ members|length }} Registered Member(s)</span>
+    </div>
+    <button class="btn btn-primary" onclick="openEnrollModal()">
+        <i class="fa-solid fa-user-plus"></i> Enroll New Family Member
+    </button>
+</div>
+
+<!-- Family Members Grid -->
+<div class="members-grid">
+    {% if members %}
+        {% for m in members %}
+        <div class="member-card" id="member-card-{{ m.name }}">
+            <div class="member-card-header">
+                <div class="member-avatar-lg">
+                    {% if m.photo %}
+                        <img src="/member_image/{{ m.photo }}" alt="{{ m.name }}">
+                    {% else %}
+                        <div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>
+                    {% endif %}
+                </div>
+                <div class="member-status-indicator">
+                    <i class="fa-solid fa-shield-check text-success" title="Whitelisted & Authorized"></i>
+                </div>
+            </div>
+
+            <div class="member-card-body">
+                <h3 class="member-name">{{ m.name }}</h3>
+                <span class="relation-pill">{{ m.relation }}</span>
+
+                <div class="member-info-list">
+                    <div class="info-row">
+                        <span class="info-lbl"><i class="fa-solid fa-camera"></i> Face Samples:</span>
+                        <span class="info-val font-mono">{{ m.samples_count }} sample(s)</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-lbl"><i class="fa-solid fa-calendar-check"></i> Enrolled:</span>
+                        <span class="info-val">{{ m.enrolled_at }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-lbl"><i class="fa-solid fa-bell-slash"></i> Alert Action:</span>
+                        <span class="info-val text-success">Silent (No Alert)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="member-card-footer">
+                <button class="btn btn-danger btn-sm w-100" onclick="deleteFamilyMember('{{ m.name }}')">
+                    <i class="fa-solid fa-trash"></i> Remove from Family
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state-large">
+            <div class="empty-icon">
+                <i class="fa-solid fa-users-slash"></i>
+            </div>
+            <h2>No Family Members Registered Yet</h2>
+            <p>Initially, register your family members' faces so the Computer Vision AI knows they are authorized to enter without triggering intruder alerts.</p>
+            <button class="btn btn-primary btn-lg mt-3" onclick="openEnrollModal()">
+                <i class="fa-solid fa-user-plus"></i> Enroll First Member
+            </button>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modal: Enroll New Family Member -->
+<div id="enroll-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-user-shield"></i> Enroll New Family Member</h3>
+            <span class="modal-close" onclick="closeEnrollModal()">&times;</span>
+        </div>
+
+        <form id="enroll-form" onsubmit="submitEnrollment(event)">
+            <div class="form-group">
+                <label for="enroll-name"><i class="fa-solid fa-user"></i> Person's Name *</label>
+                <input type="text" id="enroll-name" name="name" class="form-control" placeholder="e.g. John, Mom, Alex" required>
+            </div>
+
+            <div class="form-group">
+                <label for="enroll-relation"><i class="fa-solid fa-heart"></i> Relationship</label>
+                <select id="enroll-relation" name="relation" class="form-control">
+                    <option value="Self">Self</option>
+                    <option value="Father">Father</option>
+                    <option value="Mother">Mother</option>
+                    <option value="Brother">Brother</option>
+                    <option value="Sister">Sister</option>
+                    <option value="Son">Son</option>
+                    <option value="Daughter">Daughter</option>
+                    <option value="Family Member" selected>Family Member</option>
+                    <option value="Trusted Guest">Trusted Guest</option>
+                </select>
+            </div>
+
+            <div class="enrollment-methods">
+                <label class="form-label"><i class="fa-solid fa-image"></i> Enrollment Method</label>
+                
+                <div class="method-tabs">
+                    <button type="button" class="tab-btn active" id="tab-webcam" onclick="switchEnrollTab('webcam')">
+                        <i class="fa-solid fa-camera"></i> Live Camera Capture
+                    </button>
+                    <button type="button" class="tab-btn" id="tab-upload" onclick="switchEnrollTab('upload')">
+                        <i class="fa-solid fa-upload"></i> Upload Photos
+                    </button>
+                </div>
+
+                <!-- Option A: Live Camera Feed Capture -->
+                <div id="webcam-pane" class="tab-pane active">
+                    <div class="webcam-stream-wrapper">
+                        <video id="enroll-video" autoplay playsinline muted style="display: none;"></video>
+                        <img id="enroll-stream-img" src="/video_feed" alt="Live Security Camera" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                        <div class="webcam-face-guide">
+                            <div class="face-oval"></div>
+                            <span>Align face inside the oval</span>
+                        </div>
+                        <div class="camera-loading" id="camera-loading" style="display: none;">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            <span>Connecting Camera...</span>
+                        </div>
+                    </div>
+
+                    <div class="webcam-action-buttons">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-snap" onclick="captureWebcamSnapshot()">
+                            <i class="fa-solid fa-camera"></i> Snap Photo
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-auto-snap" onclick="autoCaptureSamples()">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Capture 5 Angles
+                        </button>
+                    </div>
+
+                    <div class="snapshot-counter-bar">
+                        <span id="snapshot-count-text">Face Snapshots: <strong>0</strong> captured (1-5 recommended)</span>
+                    </div>
+
+                    <div id="captured-thumbnails" class="captured-thumbnails-strip"></div>
+                </div>
+
+                <!-- Option B: File Upload -->
+                <div id="upload-pane" class="tab-pane" style="display: none;">
+                    <div class="upload-dropzone">
+                        <input type="file" id="photos-input" name="photos" multiple accept="image/*" class="file-input" onchange="previewUploadedPhotos(this)">
+                        <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+                        <p>Click or drag & drop 1 to 5 face photos</p>
+                        <span class="file-hint">JPG, PNG, WEBP (Clear frontal face shots)</span>
+                    </div>
+                    <div id="upload-thumbnails" class="captured-thumbnails-strip mt-2"></div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeEnrollModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btn-submit-enroll">
+                    <i class="fa-solid fa-check"></i> Register & Whitelist
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

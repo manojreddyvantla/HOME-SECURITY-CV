@@ -1,0 +1,9 @@
+{
+  "Manoj": {
+    "name": "Manoj",
+    "relation": "Family Member",
+    "enrolled_at": "2026-09-02 09:59:50",
+    "photo": "dataset/known_faces/Manoj/face_1788323388_0.jpg",
+    "samples_count": 5
+  }
+}
